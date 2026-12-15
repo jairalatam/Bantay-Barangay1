@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bantay Barangay | Reporters</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="nav-brand">Bantay Barangay</div>
+        <ul>
+            <li><a href="index.html">Dashboard</a></li>
+            <li><a href="records.html">Incident Records</a></li>
+            <li><a href="add-rep.html">Add Incident</a></li>
+            <li><a href="reporters.html" class="active">Reporters</a></li>
+            <li><a href="status.html">Status</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1>Bantay Barangay – Reporters</h1>
+
+        <div class="search-wrapper">
+            <input type="text" id="searchInput" placeholder="Search by Reporter ID / Name / Contact No.">
+            <button id="searchBtn" class="search-btn">Search</button>
+        </div>
+
+        <div id="noRecordMsg" class="no-record-found" style="display: none;">
+            ❌ No record found
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Reporter ID</th>
+                    <th>First Name</th>
+                    <th>Last Name</th>
+                    <th>Contact No.</th>
+                    <th>Address</th>
+                </tr>
+            </thead>
+            <tbody id="reportersTableBody">
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        let allReporters = [];
+
+        async function loadReporters() {
+            try {
+                const res = await fetch('http://localhost:5000/api/reports');
+                const reports = await res.json();
+                
+                // Extract unique reporters from reports
+                const reporterMap = {};
+                reports.forEach(r => {
+                    const key = (r.first_name && r.last_name) 
+                        ? `${r.first_name}-${r.last_name}-${r.contact_number || ''}`
+                        : r.reporter_name;
+                    
+                    if (!reporterMap[key]) {
+                        reporterMap[key] = {
+                            id: r.reporter_id || Object.keys(reporterMap).length + 1,
+                            first_name: r.first_name || r.reporter_name?.split(' ')[0] || 'Unknown',
+                            last_name: r.last_name || r.reporter_name?.split(' ').slice(1).join(' ') || '',
+                            contact_number: r.contact_number || '-',
+                            address: r.reporter_zone || r.location || '-'
+                        };
+                    }
+                });
+                
+                allReporters = Object.values(reporterMap);
+                // Assign sequential IDs if missing
+                allReporters.forEach((rep, idx) => {
+                    if (!rep.id || rep.id === '-') rep.id = idx + 1;
+                });
+                
+                displayReporters(allReporters);
+            } catch (err) {
+                console.error('Error loading reporters:', err);
+                document.getElementById('noRecordMsg').style.display = 'block';
+            }
+        }
+
+        function displayReporters(reporters) {
+            const tableBody = document.getElementById('reportersTableBody');
+            const noRecordMsg = document.getElementById('noRecordMsg');
+            tableBody.innerHTML = '';
+
+            if (reporters.length === 0) {
+                noRecordMsg.style.display = 'block';
+                return;
+            }
+            noRecordMsg.style.display = 'none';
+
+            reporters.forEach(rep => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${rep.id}</td>
+                    <td>${rep.first_name}</td>
+                    <td>${rep.last_name}</td>
+                    <td>${rep.contact_number}</td>
+                    <td>${rep.address}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function applySearch() {
+            const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+            
+            if (!searchVal) {
+                displayReporters(allReporters);
+                return;
+            }
+            
+            const filtered = allReporters.filter(r => 
+                String(r.id).toLowerCase().includes(searchVal) ||
+                r.first_name.toLowerCase().includes(searchVal) ||
+                r.last_name.toLowerCase().includes(searchVal) ||
+                (r.contact_number && r.contact_number.includes(searchVal))
+            );
+            
+            displayReporters(filtered);
+        }
+
+        document.getElementById('searchBtn').addEventListener('click', applySearch);
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') applySearch();
+        });
+
+        loadReporters();
+    </script>
+</body>
+</html>

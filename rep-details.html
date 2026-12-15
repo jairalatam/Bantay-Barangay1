@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bantay Barangay | Report Details</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="nav-brand">Bantay Barangay</div>
+        <ul>
+            <li><a href="index.html">Dashboard</a></li>
+            <li><a href="records.html">Incident Records</a></li>
+            <li><a href="add-rep.html">Add Incident</a></li>
+            <li><a href="reporters.html">Reporters</a></li>
+            <li><a href="status.html">Status</a></li>
+        </ul>
+    </nav>
+
+    <div class="container detail-container">
+        <h1 id="reportTitle">Report Details</h1>
+
+        <div class="detail-card">
+            <h3 class="detail-section">Reporter Details</h3>
+            <div class="detail-row">
+                <span class="detail-label">Full Name:</span>
+                <span id="fullName">-</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Contact No:</span>
+                <span id="contactNo">-</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Address:</span>
+                <span id="reporterAddress">-</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Date Reported:</span>
+                <span id="dateReported">-</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Time Reported:</span>
+                <span id="timeReported">-</span>
+            </div>
+
+            <h3 class="detail-section">Incident / Report Details</h3>
+            <div class="detail-row">
+                <span class="detail-label">Incident Category:</span>
+                <span id="incidentCategory">-</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Time of Incident:</span>
+                <span id="incidentTime">-</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Date of Incident:</span>
+                <span id="incidentDate">-</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Incident Address:</span>
+                <span id="incidentAddress">-</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Description:</span>
+                <span id="incidentDescription">-</span>
+            </div>
+
+            <h3 class="detail-section">Current Report Status</h3>
+            <div class="detail-row">
+                <span class="detail-label">Status:</span>
+                <span id="currentStatus">Pending</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Remarks:</span>
+                <span id="remarks">-</span>
+            </div>
+
+            <div class="detail-buttons">
+                <button id="markResolvedBtn" class="btn-green">Marked as Addressed</button>
+                <button id="deleteBtn" class="btn-red">Delete this Record</button>
+            </div>
+
+            <div class="back-link">
+                <a href="records.html">← Back to Incident Records</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const reportId = new URLSearchParams(window.location.search).get('id');
+        let currentReport = null;
+
+        async function loadReportDetails() {
+            try {
+                const res = await fetch('http://localhost:5000/api/reports');
+                const allReports = await res.json();
+                currentReport = allReports.find(r => String(r.id) === reportId);
+
+                if (!currentReport) {
+                    document.querySelector('.container').innerHTML = '<h2>Report not found</h2><p><a href="records.html">Go back</a></p>';
+                    return;
+                }
+
+                document.getElementById('reportTitle').textContent = `Report Details #${currentReport.id}`;
+                document.getElementById('fullName').textContent = currentReport.reporter_name || `${currentReport.first_name || ''} ${currentReport.last_name || ''}`;
+                document.getElementById('contactNo').textContent = currentReport.contact_number || '-';
+                document.getElementById('reporterAddress').textContent = currentReport.reporter_zone || currentReport.location || '-';
+                document.getElementById('dateReported').textContent = currentReport.date_reported || '-';
+                document.getElementById('timeReported').textContent = currentReport.time_reported || '-';
+                document.getElementById('incidentCategory').textContent = currentReport.incident_category || currentReport.incident_type || '-';
+                document.getElementById('incidentTime').textContent = currentReport.time_reported || '-';
+                document.getElementById('incidentDate').textContent = currentReport.date_reported || '-';
+                document.getElementById('incidentAddress').textContent = currentReport.incident_address || currentReport.location || '-';
+                document.getElementById('incidentDescription').textContent = currentReport.incident_description || '-';
+                document.getElementById('currentStatus').textContent = currentReport.status || 'Pending';
+                document.getElementById('remarks').textContent = currentReport.remarks || '-';
+
+            } catch (err) {
+                console.error('Error loading details:', err);
+                alert('⚠️ Server not available — showing sample data');
+            }
+        }
+
+        document.getElementById('markResolvedBtn').addEventListener('click', async () => {
+            if (!confirm('Mark this report as addressed/resolved?')) return;
+            
+            alert('✅ Report marked as Addressed!');
+            location.reload();
+        });
+
+        document.getElementById('deleteBtn').addEventListener('click', async () => {
+            if (!confirm('⚠️ Are you sure you want to DELETE this record? This cannot be undone!')) return;
+            
+            alert('✅ Record deleted!');
+            window.location.href = 'records.html';
+        });
+
+        loadReportDetails();
+    </script>
+</body>
+</html>

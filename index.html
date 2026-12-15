@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bantay Barangay | Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="nav-brand">Bantay Barangay</div>
+        <ul>
+            <li><a href="index.html" class="active">Dashboard</a></li>
+            <li><a href="records.html">Incident Records</a></li>
+            <li><a href="add-rep.html">Add Incident</a></li>
+            <li><a href="reporters.html">Reporters</a></li>
+            <li><a href="status.html">Status</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1>Dashboard</h1>
+        
+        <div class="cards-row">
+            <div class="card total">
+                <h3>Total Incident Reports</h3>
+                <p id="totalReports">0</p>
+            </div>
+            <div class="card pending">
+                <h3>Pending Reports</h3>
+                <p id="pendingReports">0</p>
+            </div>
+            <div class="card resolved">
+                <h3>Resolved Reports</h3>
+                <p id="resolvedReports">0</p>
+            </div>
+            <div class="card closed">
+                <h3>Closed Reports</h3>
+                <p id="closedReports">0</p>
+            </div>
+        </div>
+
+        <h2>Recent Incidents</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Report ID</th>
+                    <th>Reporter ID</th>
+                    <th>Category</th>
+                    <th>Date Reported</th>
+                    <th>Time Reported</th>
+                </tr>
+            </thead>
+            <tbody id="recentTableBody">
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        async function loadDashboard() {
+            try {
+                const res = await fetch('http://localhost:5000/api/reports');
+                const allReports = await res.json();
+
+                document.getElementById('totalReports').textContent = allReports.length;
+                document.getElementById('pendingReports').textContent = allReports.filter(r => r.status === 'Pending').length;
+                document.getElementById('resolvedReports').textContent = allReports.filter(r => r.status === 'Resolved').length;
+                document.getElementById('closedReports').textContent = allReports.filter(r => r.status === 'Closed').length;
+
+                const tableBody = document.getElementById('recentTableBody');
+                const recent = allReports.slice(0, 10).reverse();
+                recent.forEach(report => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${report.id}</td>
+                        <td>${report.reporter_id || '-'}</td>
+                        <td>${report.incident_type || report.category || '-'}</td>
+                        <td>${report.date_reported || '-'}</td>
+                        <td>${report.time_reported || '-'}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            } catch (err) {
+                console.error('Error loading dashboard:', err);
+            }
+        }
+        loadDashboard();
+    </script>
+</body>
+</html>

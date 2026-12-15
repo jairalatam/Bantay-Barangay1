@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bantay Barangay | Status</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="nav-brand">Bantay Barangay</div>
+        <ul>
+            <li><a href="index.html">Dashboard</a></li>
+            <li><a href="records.html">Incident Records</a></li>
+            <li><a href="add-rep.html">Add Incident</a></li>
+            <li><a href="reporters.html">Reporters</a></li>
+            <li><a href="status.html" class="active">Status</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1>Bantay Barangay – Report Status</h1>
+
+        <div class="search-filter-row">
+            <input type="text" id="searchInput" placeholder="Search by Report ID or Name">
+            <button id="searchBtn" class="search-btn">SEARCH</button>
+            
+            <div class="filter-wrapper">
+                <label>Status:</label>
+                <select id="statusFilter">
+                    <option value="">All Status</option>
+                    <option value="Pending">Pending for Review</option>
+                    <option value="Resolved">Resolved</option>
+                    <option value="Closed">Closed</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="noRecordMsg" class="no-record-found" style="display: none;">
+            ❌ No record found
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Report ID</th>
+                    <th>Reporter Name</th>
+                    <th>Incident Category</th>
+                    <th>Date Reported</th>
+                    <th>Current Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="statusTableBody">
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        let allReports = [];
+
+        async function loadStatus() {
+            try {
+                const res = await fetch('http://localhost:5000/api/reports');
+                allReports = await res.json();
+                displayReports(allReports);
+            } catch (err) {
+                console.error('Error:', err);
+                document.getElementById('noRecordMsg').style.display = 'block';
+            }
+        }
+
+        function displayReports(reports) {
+            const tableBody = document.getElementById('statusTableBody');
+            const noRecordMsg = document.getElementById('noRecordMsg');
+            tableBody.innerHTML = '';
+
+            if (reports.length === 0) {
+                noRecordMsg.style.display = 'block';
+                return;
+            }
+            noRecordMsg.style.display = 'none';
+
+            reports.forEach(report => {
+                const row = document.createElement('tr');
+                
+                let statusClass = '';
+                if (report.status === 'Pending') statusClass = 'status-pending';
+                else if (report.status === 'Resolved') statusClass = 'status-resolved';
+                else if (report.status === 'Closed') statusClass = 'status-closed';
+
+                row.innerHTML = `
+                    <td>${report.id}</td>
+                    <td>${report.reporter_name || '-'}</td>
+                    <td>${report.incident_category || report.incident_type || '-'}</td>
+                    <td>${report.date_reported || '-'}</td>
+                    <td><span class="status-badge ${statusClass}">${report.status || 'Pending'}</span></td>
+                    <td><a href="rep-details.html?id=${report.id}" class="view-link">View / Update</a></td>
+                `;
+                tableBody.appendChild(row);
+            })
+        }
+
+        function applyFilters() {
+            const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+            const statusVal = document.getElementById('statusFilter').value;
+            
+            let filtered = allReports;
+            
+            if (searchVal) {
+                filtered = filtered.filter(r => 
+                    String(r.id).toLowerCase().includes(searchVal) ||
+                    (r.reporter_name && r.reporter_name.toLowerCase().includes(searchVal))
+                );
+            }
+            
+            if (statusVal) {
+                filtered = filtered.filter(r => r.status === statusVal);
+            }
+            
+            displayReports(filtered);
+        }
+
+        document.getElementById('searchBtn').addEventListener('click', applyFilters);
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') applyFilters();
+        });
+        document.getElementById('statusFilter').addEventListener('change', applyFilters);
+
+        loadStatus();
+    </script>
+</body>
+</html>
